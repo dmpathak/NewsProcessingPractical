@@ -3,7 +3,8 @@ import re
 from sqlalchemy.orm import Session
 
 from celery_worker import celery
-from models import Category, Article
+from database import SessionLocal
+from models import Category, Article, ArticleStatus
 
 CATEGORY_KEYWORDS = {
     "automotive": ("automotive", "vehicle", "vehicles", "car", "cars", "ev"),
@@ -40,26 +41,40 @@ def summarize_article(content: str):
 
 
 @celery.task(bind=True, max_retries=3)
-def summarize_classify_and_article(db: Session, article):
+def summarize_classify_and_article(self, article_id: int):
     """
-    takes db session for saving summary and classified result into database we will be using transaction atomic to
-    ensure atomicity in database operation if any error occured we can rollback in handled exception.
+    The worker creates its own database session. SQLAlchemy sessions and ORM
+    objects must not be passed through Celery/Redis.
 
     1. classify article
     2. summarize article
     3. store values into db.
     """
 
-    category = classify_article(db, article.title, article.content)
-    summary = summarize_article(article.content)
+    db = SessionLocal()
 
     try:
-        article.category = category
-        article.summary = summary
-        article.status = Article.completed
+        article = db.query(Article).filter(Article.id == article_id).first()
+        if article is None:
+            return
 
-        db.add(article)
+        category_name = classify_article(db, article.title, article.content)
+        category = db.query(Category).filter(Category.name.ilike(category_name)).first()
+        if category is None:
+            raise ValueError(f"Category does not exist: {category_name}")
+
+        article.category = category
+        article.summary = summarize_article(article.content)
+        article.status = ArticleStatus.completed
+
         db.commit()
-    except:
+    except Exception:
+        db.rollback()
+        article = db.query(Article).filter(Article.id == article_id).first()
+        if article is not None:
+            article.status = ArticleStatus.failed
+            db.commit()
         raise
+    finally:
+        db.close()
 

@@ -46,7 +46,7 @@ def list_articles(
 
 
 # from Phase 2
-@router.post("/articles/{article_id}/process")
+@router.post("/{article_id}/process")
 def classify_and_summarize_article(article_id: int, db: Session = Depends(get_db)):
     article = db.query(Article).filter(Article.id == article_id).first()
     if not article:
@@ -55,14 +55,18 @@ def classify_and_summarize_article(article_id: int, db: Session = Depends(get_db
         raise HTTPException(status_code=409, detail="Article already Proceed")
     # call background function
     try:
-        task = summarize_classify_and_article.delay(db, article)
+        # Celery serializes arguments before sending them to Redis.  Pass only
+        # the primitive ID; the worker opens its own database session.
+        task = summarize_classify_and_article.delay(article.id)
         article.status = ArticleStatus.processing
-        db.add(article)
         db.commit()
-        return {"job_id": task.id, "message" : "Article classification and summary generation started in background"}
-    except:
+        return {
+            "job_id": task.id,
+            "message": "Article classification and summary generation started in background",
+        }
+    except Exception:
+        db.rollback()
         article.status = ArticleStatus.failed
-        db.add(article)
         db.commit()
         raise HTTPException(status_code=400, detail="Something went wrong into celery processing")
 

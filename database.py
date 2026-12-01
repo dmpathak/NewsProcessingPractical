@@ -6,7 +6,7 @@ from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
 
 # TODO: If you change here then also change same in alembic.ini -> sqlalchemy.url
-SQLALCHEMY_DATABASE_URL = "postgresql://postgres:postgres@localhost:5432/fastapi_news_processing"
+SQLALCHEMY_DATABASE_URL = "postgresql://postgres:postgres@localhost:5433/fastapi_news_processing"
 
 # Create Engine
 engine = create_engine(SQLALCHEMY_DATABASE_URL)

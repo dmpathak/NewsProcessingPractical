@@ -4,6 +4,7 @@ import time
 # Configure Celery to use Redis as the message broker
 celery = Celery(
     "worker",  # This is the name of your Celery application
-    broker="redis://localhost:6379/0",  # This is the Redis connection string
-    backend="redis://localhost:6379/0",  # Optional, for storing task results
+    broker="redis://localhost:6380/0",  # This is the Redis connection string
+    backend="redis://localhost:6380/1",  # Optional, for storing task results
+    include=["utils.articles"],
 )

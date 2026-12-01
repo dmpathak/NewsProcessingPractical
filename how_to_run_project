@@ -1,0 +1,51 @@
+#(1) Clone project:
+git clone git@github.com:dmpathak/NewsProcessingPractical.git
+
+
+#(2) Create virtual evnironment (go to main.py level)
+run: uv venv -p 3.13 .my_env
+
+
+#(3) Install Requirements
+run: uv pip install -r requiremnets.txt && uv pip list
+
+
+#(4) ----------- Terminal 1: ----------- 
+run: Start Fast API server: uv run uvicorn main:app --reload
+
+
+#(5) ----------- Terminal 2: ----------- 
+# POSTGRES SERVICE (5433 => Port on your host machine , 5432 => Port inside the Docker container)
+docker run -d \
+  --name fastapi_news_processing \
+  -e POSTGRES_USER=postgres \
+  -e POSTGRES_PASSWORD=postgres \
+  -e POSTGRES_DB=fastapi_news_processing \
+  -p 5433:5432 \
+  -v postgres_data:/var/lib/postgresql/data \
+  postgres:16
+
+
+migrate database using existing alembic migrations ::--> # alembic upgrade head
+
+# REDIS SERVICE (6380 => Port on your host machine , 6379 => Port inside the Docker container)
+docker run -d \
+  --name fastapi_news_redis \
+  -p 6380:6379 \
+  -v redis_data:/data \
+  redis:7 \
+  redis-server --appendonly yes
+
+docker exec -it fastapi_news_redis redis-cli ping # check if PONG returns or not
+
+
+#(6) ----------- Terminal 3: ----------- 
+celery -A celery_worker worker --loglevel=info
+
+
+
+#(7) To check postres database tables and change into that
+docker exec -it 9c1bfff4a61e psql -h localhost -U postgres  -d fastapi_news_processing
+
+\d # list all tables
+
