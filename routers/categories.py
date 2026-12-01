@@ -14,7 +14,7 @@ def create_category(payload: CategoryCreate, db: Session = Depends(get_db)):
     name = payload.name.casefold()
     if db.query(Category).filter(Category.name == name).first():
         raise HTTPException(status_code=409, detail="Category already exists")
-    category = Category(name=name)
+    category = Category(name=name, keywords=payload.keywords.casefold())
     db.add(category)
     try:
         db.commit()

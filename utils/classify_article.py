@@ -6,13 +6,7 @@ from celery_worker import celery
 from database import SessionLocal
 from models import Category, Article, ArticleStatus
 
-CATEGORY_KEYWORDS = {
-    "automotive": ("automotive", "vehicle", "vehicles", "car", "cars", "ev"),
-    "technology": ("software", "technology", "ai", "computer", "computers"),
-    "healthcare": ("healthcare", "hospital", "medical", "medicine", "drug"),
-    "finance": ("bank", "banking", "loan", "stock", "stocks", "insurance"),
-    "business": ("investment", "invest", "company", "revenue", "acquisition"),
-}
+DEFAULT_CATEGORY = "other"
 
 
 def classify_article(db: Session, title: str, content: str):
@@ -22,21 +16,31 @@ def classify_article(db: Session, title: str, content: str):
     :param content:
     :return:
     """
-    words = set(re.findall(r"\b\w+\b", f"{title} {content}".casefold()))
+    words = set(re.findall(r"\b[a-z0-9]+\b", f"{title} {content}".casefold()))
+    categories = db.query(Category).all()
+    scores = {}
+    for category in categories:
+        keywords = {
+            keyword.strip().casefold()
+            for keyword in (category.keywords or "").split(",")
+            if keyword.strip()
+        }
+        scores[category.name] = len(words.intersection(keywords))
 
-    categories = set(db.query(Category).all())
-    for category, keywords in CATEGORY_KEYWORDS.items():
-        if words.intersection(keywords):
-            return category
-    return "Business"
+    if not scores:
+        return DEFAULT_CATEGORY
+
+    best_category = max(scores, key=scores.get)
+    return best_category if scores[best_category] else DEFAULT_CATEGORY
 
 
 def summarize_article(content: str):
+    """Create a deterministic short summary from the first two sentences."""
     text = " ".join(content.split())
     if not text:
         return ""
-    sentences = re.split(r"(?<=[.!?])\s+", text)
-    summary = " ".join(sentences[:2])
+    sentences = re.findall(r".+?(?:[.!?](?=\s|$)|$)", text)
+    summary = " ".join(sentence.strip() for sentence in sentences[:2])
     return summary if len(summary) <= 300 else summary[:297].rstrip() + "..."
 
 
@@ -61,7 +65,14 @@ def summarize_classify_and_article(self, article_id: int):
         category_name = classify_article(db, article.title, article.content)
         category = db.query(Category).filter(Category.name.ilike(category_name)).first()
         if category is None:
-            raise ValueError(f"Category does not exist: {category_name}")
+            category = db.query(Category).filter(
+                Category.name == "other"
+            ).first()
+
+        if category is None:
+            category = Category(name="other")
+            db.add(category)
+            db.flush()
 
         article.category = category
         article.summary = summarize_article(article.content)

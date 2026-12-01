@@ -12,7 +12,8 @@ __pycache__/
 dist/
 build/
 .eggs/
-
+.idea/
+.pyc
 # ==============================
 # Virtual Environments
 # ==============================

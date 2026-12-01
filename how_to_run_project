@@ -1,3 +1,4 @@
+#================================================ SETUP ================================================
 #(1) Clone project:
 git clone git@github.com:dmpathak/NewsProcessingPractical.git
 
@@ -11,7 +12,7 @@ run: uv pip install -r requiremnets.txt && uv pip list
 
 
 #(4) ----------- Terminal 1: ----------- 
-run: Start Fast API server: uv run uvicorn main:app --reload
+run: uv run uvicorn main:app --reload
 
 
 #(5) ----------- Terminal 2: ----------- 
@@ -49,3 +50,59 @@ docker exec -it 9c1bfff4a61e psql -h localhost -U postgres  -d fastapi_news_proc
 
 \d # list all tables
 
+
+#================================================ CREATE DATA ================================================
+1) create categories first: (POST : /categories)
+{
+  "name": "other",
+  "keywords": ""
+}
+{
+  "name": "education",
+  "keywords": "education, school, university, college, student, teacher, learning, exam, course, classroom"
+}
+{
+  "name": "politics",
+  "keywords": "politics, government, election, president, minister, parliament, congress, policy, political, vote"
+}
+{
+  "name": "technology",
+  "keywords": "technology, software, computer, ai, artificial intelligence, app, application, internet, cybersecurity, cloud, data"
+}
+{
+  "name": "business",
+  "keywords": "business, company, startup, revenue, profit, investment, acquisition, merger, market, sales"
+}
+{
+  "name": "finance",
+  "keywords": "finance, bank, banking, loan, stock, stocks, insurance, money, tax, interest, investment, financial"
+}
+{
+  "name": "healthcare",
+  "keywords": "healthcare, health, hospital, doctor, medical, medicine, treatment, disease, patient, drug, vaccine"
+}
+{
+  "name": "automotive",
+  "keywords": "automotive, car, cars, vehicle, vehicles, electric vehicle, ev, automobile, driving, battery, dealership"
+}
+{
+  "name": "sports",
+  "keywords": "sports, football, soccer, cricket, basketball, tennis, player, team, match, tournament, championship"
+}
+{
+  "name": "entertainment",
+  "keywords": "entertainment, movie, film, music, actor, actress, singer, television, series, celebrity"
+}
+{
+  "name": "science",
+  "keywords": "science, research, space, nasa, experiment, discovery, physics, chemistry, biology, scientist"
+}
+
+
+2) scrap articles by passing URLs to: (POST : /articles/scrape)
+- https://en.wikipedia.org/wiki/Cloud_computing
+- https://en.wikipedia.org/wiki/Electric_vehicle
+- https://en.wikipedia.org/wiki/Financial_technology
+- https://en.wikipedia.org/wiki/Artificial_intelligence
+
+3) Now, Generate Summary and classify it by : (POST : /articles/{article_id}/process)
