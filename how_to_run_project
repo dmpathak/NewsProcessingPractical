@@ -11,7 +11,8 @@ run: uv venv -p 3.13 .my_env
 run: uv pip install -r requiremnets.txt && uv pip list
 
 
-#(4) ----------- Terminal 1: ----------- 
+#(4) ----------- Terminal 1: -----------
+source .venv-newsprocessing/bin/activate
 run: uv run uvicorn main:app --reload
 
 
